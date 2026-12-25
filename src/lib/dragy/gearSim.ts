@@ -209,7 +209,7 @@ export function simulateAccel(
       shiftLeft -= dt;
       a = -(G * crr + (0.5 * curve.rho * cdA * v * v) / m);
     } else {
-      if (!isLast && rpm >= shiftRpm) { shiftLeft = shiftTime; continue; }
+      if (!isLast && rpm >= shiftRpm) { gi++; shiftLeft = shiftTime; continue; }
       const pWheel = Math.max(0, interpLinear(curve.rpm, curve.pWheelW, Math.min(rpm, maxRpm)));
       const fMaxGrip = mu * m * G;
       const fDrive = v > 0.5 ? Math.min(pWheel / v, fMaxGrip) : fMaxGrip;
