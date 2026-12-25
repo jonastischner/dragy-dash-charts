@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 out="$(mktemp)"
 clang --target=wasm32 -O3 -ffast-math -fno-finite-math-only -msimd128 -mbulk-memory -nostdlib \
-  -Wl,--no-entry -Wl,-z,stack-size=262144 -w kernel.c -o "$out"
+  -Wl,--no-entry -Wl,--strip-all -Wl,-z,stack-size=262144 -w kernel.c -o "$out"
 target=../../src/lib/dragy/exhaust/kernelWasm.ts
 {
   echo "// Automatisch erzeugt von scripts/exhaust-kernel/build.sh – nicht von Hand ändern."
