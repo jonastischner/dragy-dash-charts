@@ -5,6 +5,7 @@ import { Section, Field, TextInput, NumInput, Button, Note, Row, Collapsible, Ic
 import { useAppStore, newVehicle } from "@/lib/dragy/store";
 
 import { uid } from "@/lib/dragy/db";
+import { engineLabel } from "@/lib/dragy/exhaust/model";
 import { computeRpmFactor, tireCircumferenceM, normalizeDrive } from "@/lib/dragy/gear";
 import type { Vehicle, DragPoint, GearPreset, GearboxDef, FinalDriveDef, TireDef, DriveSetup, GearRatio } from "@/lib/dragy/types";
 
@@ -15,6 +16,10 @@ function useLockBodyScroll() {
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = prev; };
   }, []);
+}
+
+function currentEngine(v: Vehicle) {
+  return (v.engines ?? []).find((e) => e.id === v.currentEngineId);
 }
 
 export function VehiclesTab() {
@@ -49,6 +54,7 @@ export function VehiclesTab() {
                         {v.name} {isActive && <span className="ml-1 rounded bg-primary px-1 text-caption">aktiv</span>}
                       </div>
                       <div className="text-caption text-muted-foreground">{v.mass} kg · Cd {v.cd} · A {v.area} m² · {sessions} Sessions</div>
+                      {currentEngine(v) && <div className="truncate text-caption text-muted-foreground">Motor: {currentEngine(v)!.name}</div>}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -236,6 +242,18 @@ function VehicleEditor({ vehicle, onSave, onCancel }: { vehicle: Vehicle; onSave
             <Button variant="secondary" onClick={applyRpmMatch}>Faktor berechnen</Button>
             <span className="text-caption text-muted-foreground">rpmFactor: <b>{v.rpmFactorDefault.toFixed(3)}</b> U/min pro km/h</span>
           </div>
+        </Collapsible>
+
+        <Collapsible title="Motor" persistKey="vehicleEditor.engine" subtitle={currentEngine(v)?.name ?? "kein Motor hinterlegt"}>
+          {(v.engines ?? []).length > 0 && (
+            <Field label="Verbauter Motor" hint={currentEngine(v) ? engineLabel(currentEngine(v)!.spec) : undefined}>
+              <Select value={v.currentEngineId ?? ""} onChange={(e) => setV({ ...v, currentEngineId: e.target.value || undefined })}>
+                <option value="">– nicht festgelegt –</option>
+                {(v.engines ?? []).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+              </Select>
+            </Field>
+          )}
+          <p className="mt-2 text-caption text-muted-foreground">Motordaten anlegen und ändern: Startseite, Auspuff-Simulator, Reiter „Motor“.</p>
         </Collapsible>
 
         <AntriebManager

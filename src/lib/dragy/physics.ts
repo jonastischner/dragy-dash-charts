@@ -172,7 +172,8 @@ export interface SegmentSample {
   speedKmh: number;
 }
 
-function interpDrag(rpm: number, curve: DragPoint[]): number {
+/** Schleppleistung (PS) bei einer Drehzahl. */
+export function interpDrag(rpm: number, curve: DragPoint[]): number {
   if (!curve || curve.length === 0) return 0;
   const sorted = [...curve].sort((a, b) => a.rpm - b.rpm);
   if (rpm <= sorted[0].rpm) return sorted[0].ps;
