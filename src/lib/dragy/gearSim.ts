@@ -4,8 +4,9 @@
 
 import type { GearRatio, Segment, Session, Vehicle } from "./types";
 import { computeRpmFactor, normalizeDrive } from "./gear";
-import { segmentSamples, interpLinear, sessionAirDensity, W_TO_PS } from "./physics";
+import { interpDrag, segmentSamples, interpLinear, sessionAirDensity, W_TO_PS } from "./physics";
 import { sessionModule } from "./modules";
+import { resolveVariants, storedCurve } from "./exhaust/model";
 
 /** Ein simulierbares Setup – kann gespeichert oder nur temporär („Testsetup“) sein. */
 export interface SimSetup {
@@ -157,6 +158,27 @@ export function bestPowerCurve(
     }
   }
   return best;
+}
+
+/**
+ * Gerechnete Volllastkurven aus dem Auspuff-Simulator als Grundlage der Prognose.
+ * Der Simulator liefert Motorleistung – für die Radleistung geht die
+ * Schleppkurve des Fahrzeugs ab. Varianten ohne fertiges Ergebnis fehlen.
+ */
+export function simulatedPowerCurves(vehicle: Vehicle): Array<{ id: string; name: string; curve: PowerCurve }> {
+  return resolveVariants(vehicle).flatMap(({ variant, engine }) => {
+    const c = storedCurve(variant, engine.spec);
+    if (!c) return [];
+    const curve: PowerCurve = {
+      sessionName: engine.name,
+      segmentName: variant.name,
+      peakPs: c.peakPs,
+      rpm: c.rpm,
+      pWheelW: c.ps.map((ps, i) => Math.max(0, ps - interpDrag(c.rpm[i], vehicle.dragCurve)) / W_TO_PS),
+      rho: sessionAirDensity({}),
+    };
+    return [{ id: variant.id, name: `${engine.name} · ${variant.name}`, curve }];
+  });
 }
 
 export interface AccelResult {

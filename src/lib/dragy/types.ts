@@ -51,6 +51,88 @@ export interface DriveSetup {
   tireId?: string; // Verweis auf Vehicle.tires[]
 }
 
+// ---- Auspuff-Simulator (Rechnung: src/lib/dragy/exhaust/)
+
+/** Motor des Auspuff-Simulators. Maße in mm, Steuerzeiten in Grad bei 1 mm Hub. */
+export interface EngineSpec {
+  bore: number;
+  stroke: number;
+  rodLength: number;
+  compression: number;
+  frictionPct: number; // Reibung im Vergleich zum Modell
+  intakeValve: number;
+  exhaustValve: number;
+  intakePort: number; // Durchmesser je Ventil
+  headFlowPct: number; // Durchfluss im Vergleich zum Kopf des Abgleichsmotors
+  exhaustPort: number; // Durchmesser je Ventil
+  exhaustFlangePort: number;
+  exhaustPortLength: number; // Ventil bis Flansch am Kopf
+  intakeLift: number;
+  exhaustLift: number;
+  intakeDuration: number;
+  exhaustDuration: number;
+  intakeLobe: number; // Spreizung
+  exhaustLobe: number;
+  runnerLength: number; // Trichter bis Ventil
+  throttleBore: number;
+  throttleShaft: number;
+  trumpetDia: number;
+  airbox: boolean;
+  airboxVolume: number; // Liter
+  inletDia: number;
+  inletLength: number;
+  inletLoss: number; // Widerstandsbeiwert der Zuleitung mit Filter
+  airTemp: number; // °C
+  airPressure: number; // hPa
+}
+
+/** Abgasanlage. Durchmesser innen, alles in mm; Positionen ab Flansch am Stutzenende. */
+export interface ExhaustSystem {
+  bends: "tight" | "smooth"; // Bögen des Krümmers: eng wie Serie oder weit geschwungen
+  primaryDia: number;
+  primary1: number; // Länge Zylinder 1 (vorn) ab Flansch am Kopf
+  primary2: number;
+  primary3: number;
+  primary4: number;
+  stub14: number; // Stutzen der Paare bis zum Flansch
+  stub23: number;
+  stubDia: number; // 0 = wie Sekundärrohr
+  secondaryDia: number;
+  junction: "windowX" | "openX" | "collector";
+  junctionPos: number;
+  atXDia: number; // 0 = wie Sekundärrohr
+  afterXDia: number; // 0 = wie Sekundärrohr
+  tailDia: number; // 0 = wie das Rohr davor
+  collectorDia: number;
+  collectorLength: number;
+  mufflerPos: number;
+  totalLength: number;
+}
+
+/** Motor eines Fahrzeugs, z.B. „2,3 l Rallye" – mehrere je Fahrzeug möglich. */
+export interface EngineDef {
+  id: string;
+  name: string;
+  spec: EngineSpec;
+}
+
+/** Gerechnete Volllastkurve einer Variante (Motordrehmoment an der Kurbelwelle). */
+export interface ExhaustResult {
+  model: number; // Stand des Rechenmodells – ältere Ergebnisse werden neu gerechnet
+  key: string; // Motor und Anlage, zu denen das Ergebnis gehört
+  rpm: number[];
+  nm: number[];
+}
+
+/** Variante: eine Abgasanlage an einem Motor des Fahrzeugs. */
+export interface ExhaustVariant {
+  id: string;
+  name: string;
+  engineId: string; // Verweis auf Vehicle.engines[]
+  system: ExhaustSystem;
+  result?: ExhaustResult;
+}
+
 export interface Vehicle {
   id: string;
   name: string;
@@ -75,6 +157,10 @@ export interface Vehicle {
   defaultSetupId?: string;
   shiftRpm?: number;   // empfohlene Schaltdrehzahl
   maxRpm?: number;     // Maximaldrehzahl (Begrenzer)
+  engines?: EngineDef[]; // Motoren (Auspuff-Simulator)
+  currentEngineId?: string; // davon verbaut
+  exhaustVariants?: ExhaustVariant[]; // Abgasanlagen an diesen Motoren
+  currentExhaustId?: string; // davon verbaut
   imageDataUrl?: string; // optional Fahrzeugbild als data:URL (lokal + Cloud-Sync via JSONB)
   updatedAt?: number;
 }

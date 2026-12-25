@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import type { Segment, Session, Vehicle } from "@/lib/dragy/types";
 import { Chart, type Series } from "../Chart";
-import { Button, Note } from "../ui";
-import { bestPowerCurve, simulateAccel, SIM_COLORS, type SimSetup } from "@/lib/dragy/gearSim";
+import { Button, Field, Note, Select, usePersistedState } from "../ui";
+import { bestPowerCurve, simulateAccel, simulatedPowerCurves, SIM_COLORS, type SimSetup } from "@/lib/dragy/gearSim";
 
 function fmt(v: number | null): string {
   return v == null ? "—" : `${v.toFixed(2)} s`;
@@ -22,7 +22,12 @@ export function AccelForecast({ vehicle, sessions, segments, setups, referenceSe
   referenceSetupId?: string;
   onOpenPower?: () => void;
 }) {
-  const curve = useMemo(() => bestPowerCurve(vehicle, sessions, segments), [vehicle, sessions, segments]);
+  const measured = useMemo(() => bestPowerCurve(vehicle, sessions, segments), [vehicle, sessions, segments]);
+  const simulated = useMemo(() => simulatedPowerCurves(vehicle), [vehicle]);
+  // Leer = stärkster gemessener Lauf, sonst eine Variante des Auspuff-Simulators.
+  const [sourceId, setSourceId] = usePersistedState<string>(`dragy.sim.power.${vehicle.id}`, "");
+  const picked = simulated.find((s) => s.id === sourceId) ?? (measured ? undefined : simulated[0]);
+  const curve = picked?.curve ?? measured;
   const results = useMemo(
     () => (curve ? setups.map((s) => simulateAccel(vehicle, curve, s)).filter((r) => r != null) : []),
     [curve, setups, vehicle],
@@ -33,7 +38,7 @@ export function AccelForecast({ vehicle, sessions, segments, setups, referenceSe
       <div>
         <Note>
           Für die Prognose wird eine gemessene Leistungskurve gebraucht. Nimm im Modul „Leistung &amp; Drehmoment“ mindestens
-          einen Lauf für dieses Fahrzeug auf.
+          einen Lauf für dieses Fahrzeug auf oder speichere im Auspuff-Simulator eine Variante.
         </Note>
         {onOpenPower && (
           <div className="mt-3">
@@ -53,10 +58,32 @@ export function AccelForecast({ vehicle, sessions, segments, setups, referenceSe
 
   return (
     <div>
+      {simulated.length > 0 && (
+        <div className="mb-3">
+          <Field label="Leistungskurve">
+            <Select value={picked?.id ?? ""} onChange={(e) => setSourceId(e.target.value)}>
+              {measured && <option value="">Gemessen: stärkster Lauf ({measured.peakPs.toFixed(0)} PS)</option>}
+              <optgroup label="Auspuff-Simulator (gerechnet)">
+                {simulated.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.curve.peakPs.toFixed(0)} PS)</option>)}
+              </optgroup>
+            </Select>
+          </Field>
+        </div>
+      )}
       <p className="text-caption text-muted-foreground">
-        Basis: stärkster Lauf <b className="text-foreground">{curve.segmentName}</b> aus „{curve.sessionName}“
-        ({curve.peakPs.toFixed(0)} PS). Simuliert wird aus der gemessenen Radleistung über Drehzahl, mit Fahrwiderständen des
-        Fahrzeugs, Schaltpausen von 0,35 s und einem Traktionslimit. Näherung, keine Prüfstandsgenauigkeit.
+        {picked ? (
+          <>
+            Basis: gerechnete Variante <b className="text-foreground">{curve.segmentName}</b> am Motor „{curve.sessionName}“
+            aus dem Auspuff-Simulator ({curve.peakPs.toFixed(0)} PS am Motor, abzüglich der Schleppkurve des Fahrzeugs). Simuliert wird
+          </>
+        ) : (
+          <>
+            Basis: stärkster Lauf <b className="text-foreground">{curve.segmentName}</b> aus „{curve.sessionName}“
+            ({curve.peakPs.toFixed(0)} PS). Simuliert wird aus der gemessenen Radleistung über Drehzahl,
+          </>
+        )}{" "}
+        mit Fahrwiderständen des Fahrzeugs, Schaltpausen von 0,35 s und einem Traktionslimit. Näherung, keine
+        Prüfstandsgenauigkeit.
       </p>
 
       <div className="mt-3 -mx-1 overflow-x-auto px-1">
