@@ -192,6 +192,9 @@ export function Chart({ series, bands = [], xLabel, yLabel, height = 280, onLege
     // Formatierer (toFixed(0)) für eine kleine Spanne, hießen sonst zwei
     // benachbarte Marken gleich.
     let lastX = "";
+    // Die letzte Marke steht rechtsbündig – die davor weicht, falls sie hineinliefe.
+    const endV = xAxis.ticks[xAxis.ticks.length - 1];
+    const endStart = toPx(endV) - ctx.measureText(xFormat ? xFormat(endV) : String(endV)).width;
     xAxis.ticks.forEach((v, i) => {
       const x = toPx(v);
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
@@ -202,6 +205,7 @@ export function Chart({ series, bands = [], xLabel, yLabel, height = 280, onLege
       // Plotrand hinaus und kollidiert mit dem Achsentitel.
       const tw = ctx.measureText(txt).width;
       const last = i === xAxis.ticks.length - 1;
+      if (!last && i > 0 && x + tw / 2 > endStart - 4) return;
       ctx.fillText(txt, i === 0 ? x : last ? x - tw : x - tw / 2, H - 20);
     });
     let lastY = "";
