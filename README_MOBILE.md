@@ -5,13 +5,16 @@ Diese App wird als **Progressive Web App (PWA)** in Lovable entwickelt und über
 TypeScript/React; Capacitor packt das Web-Bundle in einen nativen iOS-Wrapper
 (WKWebView).
 
+Ohne Mac geht es über GitHub: siehe [docs/wp-modul/IOS.md](docs/wp-modul/IOS.md),
+Abschnitt „Ohne Mac aufs iPhone“.
+
 ## Voraussetzungen
 
 - Ein **Mac** mit macOS (Xcode läuft nur auf Apple-Hardware).
-- **Xcode** 15 oder neuer aus dem Mac App Store.
+- **Xcode 26** oder neuer aus dem Mac App Store (von Capacitor 8 verlangt).
 - **Node.js 22+** und **Bun** (oder npm).
-- Ein **Apple Developer Account** (für TestFlight: persönlicher Account reicht;
-  für den App Store: Paid Developer Program, 99 €/Jahr).
+- Das bezahlte **Apple Developer Program** (99 €/Jahr) für TestFlight und App Store.
+  Zum Testen am eigenen, per Kabel verbundenen iPhone reicht eine kostenlose Apple-ID.
 - (Empfohlen) CocoaPods wird von Capacitor nicht mehr benötigt, da Capacitor 6
   Swift Package Manager nutzt.
 
@@ -42,14 +45,10 @@ bun run build:mobile
 
 Dieser Befehl:
 
-1. Führt `vite build` mit `CAPACITOR_BUILD=true` aus.
-2. Erzeugt aus den Client-Assets eine statische `dist/index.html`.
-3. Kopiert das Bundle mit `npx cap sync ios` in `ios/App/App/public`.
-
-> Hinweis: TanStack Start's Prerender schlägt in der Lovable-Cloudflare-Sandbox
-> fehl (`Request.ip` ist in Node 22 read-only). Das ist bekannt und unkritisch,
-> weil alle für Capacitor benötigten Client-Assets trotzdem gebaut werden. Das
-> Wrapper-Script `scripts/build-mobile.js` fährt deshalb trotz Exit-Code 1 fort.
+1. Baut die Web-App mit `CAPACITOR_BUILD=true` (eigener Einstieg `src/client.capacitor.tsx`,
+   ohne Server, startet offline).
+2. Legt nur die Client-Dateien nach `dist/`.
+3. Kopiert sie mit `npx cap sync ios` in `ios/App/App/public`.
 
 ### 4. In Xcode öffnen und auf einem Gerät oder Simulator laufen lassen
 
@@ -136,7 +135,6 @@ nötig.
 ## Technischer Hintergrund
 
 - `capacitor.config.ts`: App-Name, Bundle-ID, Web-Asset-Ordner (`dist`).
-- `vite.config.ts`: Erzeugt im Capacitor-Modus eine statische `dist/index.html`
-  und einen `server.js`-Shim für den Prerender-Preview-Server.
-- `scripts/build-mobile.js`: Führt den Build aus, ignoriert den bekannten
-  Prerender-Fehler und synchronisiert das Ergebnis mit iOS.
+- `vite.config.ts`: Erzeugt im Capacitor-Modus eine statische `index.html`.
+- `scripts/build-mobile.js`: Baut, räumt `dist/` auf und synchronisiert mit iOS.
+  Bricht ab, wenn der Build fehlschlägt.

@@ -45,6 +45,9 @@ export interface ExtractedStage {
   name: string;
   laengeKm: number | null;
   startUhrzeit: string | null;
+  /** Koordinaten wörtlich wie im Dokument; nur das WP-Modul wertet sie aus (nicht in der DB). */
+  startKoordinate?: string | null;
+  zielKoordinate?: string | null;
 }
 
 export interface ExtractionResult {

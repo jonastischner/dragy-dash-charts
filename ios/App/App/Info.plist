@@ -24,6 +24,14 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSCameraUsageDescription</key>
+	<string>Nur wenn du beim Auswählen „Aufnehmen“ antippst: für Fahrzeugfotos, Prüfstandsblätter und Onboard-Videos.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Nur wenn du in der App ein Video aufnimmst: für den Ton des Videos.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Die App verbindet sich per Bluetooth mit deiner Dragy-GPS-Box und zeichnet damit deine Wertungsprüfungen auf, auch bei gesperrtem Bildschirm.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -43,6 +51,10 @@
       </array>
     </dict>
 	</dict>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>bluetooth-central</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

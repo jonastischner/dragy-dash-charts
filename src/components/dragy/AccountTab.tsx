@@ -4,6 +4,18 @@ import { supabase } from "@/integrations/supabase/client";
 import { syncAll, getLastSyncAt } from "@/lib/dragy/sync";
 import { useAppStore } from "@/lib/dragy/store";
 
+/** WP-Läufe gleich mit abgleichen. Liefert einen Satz für die Meldung. */
+async function syncStages(): Promise<string> {
+  const { startStageCloudSync } = await import("@/lib/stages/cloud/start");
+  const st = await (await startStageCloudSync())?.syncNow({ manual: true });
+  if (!st) return "";
+  if (st.phase === "ok") return " WP-Läufe sind im Konto gespeichert.";
+  if (st.phase === "setup-missing") return " WP-Läufe: Kontospeicher noch nicht eingerichtet.";
+  if (st.phase === "other-account") return " WP-Läufe auf diesem Gerät gehören zu einem anderen Konto.";
+  if (st.phase === "paused") return " WP-Läufe folgen nach der laufenden WP.";
+  return " WP-Läufe werden später erneut abgeglichen.";
+}
+
 function formatDate(ts: number | null) {
   if (!ts) return "noch nie";
   const d = new Date(ts);
@@ -34,7 +46,8 @@ export function AccountTab() {
     setBusy(true); setMsg(null); setErr(null);
     try {
       const r = await syncAll();
-      setMsg(`Synchronisiert: ${r.pulledVehicles} Fahrzeuge, ${r.pulledSessions} Sessions, ${r.pulledSegments} Läufe geladen; ${r.pushed} hochgeladen; ${r.deleted} lokal gelöscht.`);
+      const wp = await syncStages();
+      setMsg(`Synchronisiert: ${r.pulledVehicles} Fahrzeuge, ${r.pulledSessions} Sessions, ${r.pulledSegments} Läufe geladen; ${r.pushed} hochgeladen; ${r.deleted} lokal gelöscht.${wp}`);
       setLastSync(await getLastSyncAt());
       await refresh();
     } catch (e: any) {
