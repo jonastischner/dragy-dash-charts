@@ -83,8 +83,25 @@ const EXTRACT_TOOL = {
               anyOf: [{ type: "string" }, { type: "null" }],
               description: "Start-Datum+Uhrzeit als ISO-8601, falls angegeben, sonst null.",
             },
+            startKoordinate: {
+              anyOf: [{ type: "string" }, { type: "null" }],
+              description:
+                "GPS-Koordinate der Startlinie dieser WP, Zeichen für Zeichen wie im Dokument gedruckt (nicht umrechnen, nicht runden), z. B. \"N 51° 25.926' E 7° 58.114'\". Nicht die der Zeitkontrolle (ZK). Null falls nicht angegeben – niemals schätzen.",
+            },
+            zielKoordinate: {
+              anyOf: [{ type: "string" }, { type: "null" }],
+              description:
+                "GPS-Koordinate der Ziellinie (fliegendes Ziel) dieser WP, Zeichen für Zeichen wie im Dokument gedruckt. Nicht die der Stoppkontrolle. Null falls nicht angegeben – niemals schätzen.",
+            },
           },
-          required: ["wpNummer", "name", "laengeKm", "startUhrzeit"],
+          required: [
+            "wpNummer",
+            "name",
+            "laengeKm",
+            "startUhrzeit",
+            "startKoordinate",
+            "zielKoordinate",
+          ],
           additionalProperties: false,
         },
       },
@@ -169,7 +186,9 @@ Deno.serve(async (req) => {
                 "Dies ist die Ausschreibung einer Rallye/Veranstaltung. Extrahiere daraus den " +
                 "Zeitplan (Programmpunkte mit Uhrzeit) und den WP-Plan (Wertungsprüfungen) über " +
                 "das Tool extract_event_data. Findest du im Dokument keinen Zeitplan bzw. keinen " +
-                "WP-Plan, gib für den jeweiligen Teil ein leeres Array zurück statt zu raten.",
+                "WP-Plan, gib für den jeweiligen Teil ein leeres Array zurück statt zu raten. " +
+                "Stehen für Start oder Ziel einer WP GPS-Koordinaten im Dokument, übernimm sie " +
+                "wörtlich.",
             },
           ],
         },

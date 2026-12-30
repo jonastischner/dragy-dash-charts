@@ -138,11 +138,15 @@ function RootComponent() {
   // Share Target (Web) + natives "Öffnen in" (iOS/Android).
   useEffect(() => {
     void registerShareTargetWorker();
+    // WP-Läufe mit dem Konto abgleichen, auch wenn das Modul nicht geöffnet wird.
+    const syncTimer = setTimeout(() => {
+      import("../lib/stages/cloud/start").then((m) => m.startStageCloudSync()).catch(() => undefined);
+    }, 2500);
     let cleanup: (() => void) | undefined;
     void registerNativeFileOpen(() => {
       void router.navigate({ to: "/import" });
     }).then((fn) => { cleanup = fn; });
-    return () => { cleanup?.(); };
+    return () => { clearTimeout(syncTimer); cleanup?.(); };
   }, [router]);
 
 

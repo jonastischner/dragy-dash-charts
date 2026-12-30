@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Gauge, Timer, Mountain, Flag, ChevronRight, Settings2, Compass, CalendarDays, Layers, Wind } from "lucide-react";
+import { Gauge, Timer, Mountain, Flag, ChevronRight, Settings2, Compass, CalendarDays, Layers, Wind, TimerReset } from "lucide-react";
 import { Section, EmptyState, Note } from "./ui";
 import { useAppStore } from "@/lib/dragy/store";
 import { segmentSamples, splitTime, runDistance, W_TO_PS } from "@/lib/dragy/physics";
@@ -14,7 +14,7 @@ const MODULE_ICON: Record<ModuleId, typeof Gauge> = {
   circuit: Flag,
 };
 
-export function HomeTab({ onOpenModule, onOpenSim, onOpenExhaust, onOpenTrip, onOpenEvents, onOpenGarageCompare, onOpenGarage }: {
+export function HomeTab({ onOpenModule, onOpenSim, onOpenExhaust, onOpenTrip, onOpenEvents, onOpenGarageCompare, onOpenGarage, onOpenStages }: {
   onOpenModule: (m: ModuleId) => void;
   onOpenSim: () => void;
   onOpenExhaust: () => void;
@@ -22,6 +22,7 @@ export function HomeTab({ onOpenModule, onOpenSim, onOpenExhaust, onOpenTrip, on
   onOpenEvents: () => void;
   onOpenGarageCompare: () => void;
   onOpenGarage: () => void;
+  onOpenStages: () => void;
 }) {
   const { state } = useAppStore();
   const vehicle = state.vehicles.find((v) => v.id === state.activeVehicleId);
@@ -157,6 +158,23 @@ export function HomeTab({ onOpenModule, onOpenSim, onOpenExhaust, onOpenTrip, on
 
       <Section title="Weitere Werkzeuge">
         <ul className="grid gap-2 sm:grid-cols-2">
+          <li className="sm:col-span-2">
+            <button
+              onClick={onOpenStages}
+              className="flex w-full items-start gap-3 rounded-md border border-primary/50 bg-primary/10 p-4 text-left transition-colors hover:border-ring"
+            >
+              <span className="flex h-11 w-11 flex-none items-center justify-center rounded-md bg-primary text-primary-foreground">
+                <TimerReset className="h-5 w-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center justify-between gap-2">
+                  <span className="text-body font-semibold text-foreground">WP-Zeitnahme</span>
+                  <ChevronRight className="h-4 w-4 flex-none text-muted-foreground" />
+                </span>
+                <span className="mt-1 block text-caption text-muted-foreground">Morgens starten, den Rest macht die App: WPs erkennen, stoppen, vergleichen und ins Video einblenden.</span>
+              </span>
+            </button>
+          </li>
           <li className="sm:col-span-2">
             <button
               onClick={onOpenTrip}
