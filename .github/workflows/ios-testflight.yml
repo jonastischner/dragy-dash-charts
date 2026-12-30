@@ -1,0 +1,139 @@
+# Baut die iPhone-App auf einem Mac von GitHub und lädt sie zu TestFlight hoch.
+# Von Hand starten: GitHub → Actions → "TestFlight" → Run workflow.
+# Anleitung: docs/wp-modul/IOS.md, Abschnitt "Ohne Mac aufs iPhone".
+name: TestFlight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      # Bei jedem Lauf neu, auch bei "Re-run jobs": TestFlight nimmt jede Nummer nur einmal.
+      BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+    steps:
+      - name: Zugangsdaten prüfen
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+        run: |
+          ok=1
+          fehler() { echo "::error title=TestFlight::$1"; ok=0; }
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 TEAM_ID; do
+            if [ -z "${!name}" ]; then
+              fehler "Secret $name fehlt. Anlegen unter Settings → Secrets and variables → Actions → New repository secret."
+            fi
+          done
+          if [ -n "$ASC_KEY_P8" ] && ! grep -q "BEGIN PRIVATE KEY" <<< "$ASC_KEY_P8"; then
+            fehler "Secret ASC_KEY_P8 muss den ganzen Text der .p8-Datei enthalten, samt der Zeile BEGIN PRIVATE KEY."
+          fi
+          if [ -n "$TEAM_ID" ] && ! grep -Eq "^[A-Z0-9]{10}$" <<< "$TEAM_ID"; then
+            fehler "Secret TEAM_ID muss aus genau 10 Großbuchstaben und Ziffern bestehen."
+          fi
+          [ "$ok" = 1 ]
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
+      - name: Xcode 26 wählen, falls vorhanden (von Capacitor 8 verlangt)
+        run: |
+          newest="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1 || true)"
+          if [ -n "$newest" ]; then sudo xcode-select -s "$newest"; fi
+          xcodebuild -version
+
+      - name: Abhängigkeiten
+        run: |
+          # Die Lock-Datei verweist teils auf Lovables Zwischenspeicher; dieselben Pakete
+          # (Prüfsummen bleiben gleich) kommen hier vom öffentlichen npm-Register.
+          sed -E -i "" 's#https://[a-z0-9-]+-npm\.pkg\.dev/[^"]*/sandbox-npm-cache/#https://registry.npmjs.org/#g' bun.lock
+          bun install --frozen-lockfile
+
+      - name: WP-Engine und Web-App bauen
+        run: |
+          node scripts/build-stage-engine.mjs
+          bun test tests/stages/ios.test.ts
+          bun run build:mobile
+
+      # Bewusst ohne Signatur: Eine Entwickler-Signatur bräuchte ein registriertes iPhone.
+      # Signiert wird erst beim Export, mit Apples Cloud-Zertifikat.
+      - name: App archivieren
+        env:
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|ARCHIVE" || true
+          grep -q "ARCHIVE SUCCEEDED" "$RUNNER_TEMP/archive.log"
+
+      - name: Signieren und zu TestFlight hochladen
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+        run: |
+          key="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s\n' "$ASC_KEY_P8" > "$key")
+
+          options="$RUNNER_TEMP/ExportOptions.plist"
+          plutil -create xml1 "$options"
+          plutil -insert method -string app-store-connect "$options"
+          plutil -insert destination -string upload "$options"
+          plutil -insert signingStyle -string automatic "$options"
+          plutil -insert teamID -string "$TEAM_ID" "$options"
+          plutil -insert manageAppVersionAndBuildNumber -bool false "$options"
+
+          log="$RUNNER_TEMP/export.log"
+          if xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$options" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$key" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" > "$log" 2>&1; then
+            echo "Build $BUILD_NUMBER ist hochgeladen. Apple braucht meist einige Minuten, dann erscheint er in TestFlight." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          cat "$log"
+          if grep -qi "cloud signing permission\|cloud-managed distribution" "$log"; then
+            echo "::error title=TestFlight::Der API-Schlüssel darf nicht signieren. Neuen Team-Schlüssel mit Zugriff 'Admin' anlegen und die Secrets ASC_KEY_ID und ASC_KEY_P8 ersetzen."
+          elif grep -qi "app record\|no suitable application records" "$log"; then
+            echo "::error title=TestFlight::In App Store Connect fehlt die App mit der Bundle-ID de.dragyanalyse.app."
+          elif grep -qi "agreement" "$log"; then
+            echo "::error title=TestFlight::Bei Apple wartet ein neuer Vertrag. In App Store Connect anmelden, lesen und selbst entscheiden."
+          else
+            echo "::error title=TestFlight::Signieren oder Hochladen fehlgeschlagen, Ursache steht oben im Protokoll."
+          fi
+          exit 1
+
+      - name: Schlüsseldatei sicher entfernen
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"

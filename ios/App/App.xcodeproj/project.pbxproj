@@ -16,6 +16,19 @@
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
+		97C8F663C40346143982EE55 /* DragyLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50FEB798DBB531C317C3E17E /* DragyLink.swift */; };
+		BA3CD011486748721D647D50 /* DragyProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69791EB13E71CCB3B9EA61F5 /* DragyProtocol.swift */; };
+		1C98D5B77325336D1E6190D6 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECF39CFE5589EE5CF75D649B /* MainViewController.swift */; };
+		BD8184B78A954666FDB12BB6 /* NavPvt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DD3CC78E03ED6836494DF1A /* NavPvt.swift */; };
+		760408D11CF899334B348619 /* RecorderConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85480B7FECEED76D2495A41C /* RecorderConfig.swift */; };
+		0042EE6B7497A76B9911E9B0 /* RecorderPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E2612199EAC25A75351FBAE /* RecorderPolicy.swift */; };
+		49883D8A4825DA5F5981F872 /* RecordingLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = E859CE2A1E8084E3D6BE7D74 /* RecordingLog.swift */; };
+		D58751E74AC2409666877319 /* StageEngineHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9D38A1959B492FDB3BD16DA /* StageEngineHost.swift */; };
+		56A0207FD062B56D673C2222 /* StageNotifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EBAF93902C541975E54806F /* StageNotifier.swift */; };
+		B1D23C6AFEFDCA0BDB5371C3 /* StageRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DED0E39034977CD6155C99E /* StageRecorder.swift */; };
+		23543BCFD759738E387C979D /* StageRecorderPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C168C4E1E6787F5C2C84F5B /* StageRecorderPlugin.swift */; };
+		B045FC50F3D8B26095BB8B34 /* stage-engine.js in Resources */ = {isa = PBXBuildFile; fileRef = 506E3D96A0E17DBCF92D771D /* stage-engine.js */; };
+		B6B1AEA4EA9191FEAB47EE4F /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B6F93C1A80B81D77D54FE4FB /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -30,6 +43,19 @@
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
+		50FEB798DBB531C317C3E17E /* DragyLink.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DragyLink.swift; sourceTree = "<group>"; };
+		69791EB13E71CCB3B9EA61F5 /* DragyProtocol.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DragyProtocol.swift; sourceTree = "<group>"; };
+		ECF39CFE5589EE5CF75D649B /* MainViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
+		7DD3CC78E03ED6836494DF1A /* NavPvt.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NavPvt.swift; sourceTree = "<group>"; };
+		85480B7FECEED76D2495A41C /* RecorderConfig.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RecorderConfig.swift; sourceTree = "<group>"; };
+		2E2612199EAC25A75351FBAE /* RecorderPolicy.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RecorderPolicy.swift; sourceTree = "<group>"; };
+		E859CE2A1E8084E3D6BE7D74 /* RecordingLog.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RecordingLog.swift; sourceTree = "<group>"; };
+		C9D38A1959B492FDB3BD16DA /* StageEngineHost.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StageEngineHost.swift; sourceTree = "<group>"; };
+		3EBAF93902C541975E54806F /* StageNotifier.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StageNotifier.swift; sourceTree = "<group>"; };
+		9DED0E39034977CD6155C99E /* StageRecorder.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StageRecorder.swift; sourceTree = "<group>"; };
+		3C168C4E1E6787F5C2C84F5B /* StageRecorderPlugin.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StageRecorderPlugin.swift; sourceTree = "<group>"; };
+		506E3D96A0E17DBCF92D771D /* stage-engine.js */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.javascript; path = "stage-engine.js"; sourceTree = "<group>"; };
+		B6F93C1A80B81D77D54FE4FB /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -64,6 +90,7 @@
 		504EC3061FED79650016851F /* App */ = {
 			isa = PBXGroup;
 			children = (
+				347E2787A9A6D47C9A80A2E2 /* StageRecorder */,
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
@@ -71,10 +98,30 @@
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
+				B6F93C1A80B81D77D54FE4FB /* PrivacyInfo.xcprivacy */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		347E2787A9A6D47C9A80A2E2 /* StageRecorder */ = {
+			isa = PBXGroup;
+			children = (
+				50FEB798DBB531C317C3E17E /* DragyLink.swift */,
+				69791EB13E71CCB3B9EA61F5 /* DragyProtocol.swift */,
+				ECF39CFE5589EE5CF75D649B /* MainViewController.swift */,
+				7DD3CC78E03ED6836494DF1A /* NavPvt.swift */,
+				85480B7FECEED76D2495A41C /* RecorderConfig.swift */,
+				2E2612199EAC25A75351FBAE /* RecorderPolicy.swift */,
+				E859CE2A1E8084E3D6BE7D74 /* RecordingLog.swift */,
+				C9D38A1959B492FDB3BD16DA /* StageEngineHost.swift */,
+				3EBAF93902C541975E54806F /* StageNotifier.swift */,
+				9DED0E39034977CD6155C99E /* StageRecorder.swift */,
+				3C168C4E1E6787F5C2C84F5B /* StageRecorderPlugin.swift */,
+				506E3D96A0E17DBCF92D771D /* stage-engine.js */,
+			);
+			path = StageRecorder;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -148,6 +195,8 @@
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
+				B6B1AEA4EA9191FEAB47EE4F /* PrivacyInfo.xcprivacy in Resources */,
+				B045FC50F3D8B26095BB8B34 /* stage-engine.js in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -160,6 +209,17 @@
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
+				97C8F663C40346143982EE55 /* DragyLink.swift in Sources */,
+				BA3CD011486748721D647D50 /* DragyProtocol.swift in Sources */,
+				1C98D5B77325336D1E6190D6 /* MainViewController.swift in Sources */,
+				BD8184B78A954666FDB12BB6 /* NavPvt.swift in Sources */,
+				760408D11CF899334B348619 /* RecorderConfig.swift in Sources */,
+				0042EE6B7497A76B9911E9B0 /* RecorderPolicy.swift in Sources */,
+				49883D8A4825DA5F5981F872 /* RecordingLog.swift in Sources */,
+				D58751E74AC2409666877319 /* StageEngineHost.swift in Sources */,
+				56A0207FD062B56D673C2222 /* StageNotifier.swift in Sources */,
+				B1D23C6AFEFDCA0BDB5371C3 /* StageRecorder.swift in Sources */,
+				23543BCFD759738E387C979D /* StageRecorderPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

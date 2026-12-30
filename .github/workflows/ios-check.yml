@@ -1,0 +1,89 @@
+# Baut die iOS-App auf einem Mac von GitHub – Kompilierprüfung ohne eigenen Mac.
+# Von Hand starten: GitHub → Actions → "iOS-Prüfung" → Run workflow.
+name: iOS-Prüfung
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "ios/**"
+      - "src/lib/stages/**"
+      - "scripts/build-*.*js"
+      - "vite.config.ts"
+      - ".github/workflows/ios-check.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
+      - name: Xcode 26 wählen, falls vorhanden (von Capacitor 8 verlangt)
+        run: |
+          newest="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1 || true)"
+          if [ -n "$newest" ]; then sudo xcode-select -s "$newest"; fi
+          xcodebuild -version
+
+      - name: Abhängigkeiten
+        run: |
+          # Die Lock-Datei verweist teils auf Lovables Zwischenspeicher; dieselben Pakete
+          # (Prüfsummen bleiben gleich) kommen hier vom öffentlichen npm-Register.
+          sed -E -i "" 's#https://[a-z0-9-]+-npm\.pkg\.dev/[^"]*/sandbox-npm-cache/#https://registry.npmjs.org/#g' bun.lock
+          bun install --frozen-lockfile
+
+      - name: WP-Engine bündeln
+        run: node scripts/build-stage-engine.mjs
+
+      - name: Statische Prüfungen
+        run: bun test tests/stages/ios.test.ts
+
+      - name: Swift-Logik und Engine in JavaScriptCore testen
+        run: |
+          out="$RUNNER_TEMP/selftest"
+          bun ios/App/App/StageRecorder/SelfTest/make-day.ts "$out"
+          cp ios/App/App/StageRecorder/stage-engine.js "$out/"
+          cd ios/App/App/StageRecorder
+          swiftc -O DragyProtocol.swift NavPvt.swift RecorderPolicy.swift RecorderConfig.swift \
+            RecordingLog.swift StageEngineHost.swift SelfTest/main.swift -o "$out/selftest"
+          "$out/selftest" "$out/config.json" "$out/tag.ubx" "$(cat "$out/anzahl.txt")"
+
+      - name: Web-App bauen und nach iOS kopieren
+        run: bun run build:mobile
+
+      - name: iOS-App für den Simulator bauen (ohne Signatur)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|warning: .*StageRecorder|BUILD|Compiling" || true
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/xcodebuild.log"
+
+      - name: Prüfen, dass die Engine im App-Paket liegt
+        run: test -s "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/App.app/stage-engine.js"
+
+      - name: Bauprotokoll sichern
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: xcodebuild-log
+          path: ${{ runner.temp }}/xcodebuild.log
+          if-no-files-found: ignore

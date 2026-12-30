@@ -6,70 +6,75 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import type { Plugin } from "vite";
-import fs from "node:fs";
-import path from "node:path";
+import { createHash } from "node:crypto";
 
 const isCapacitorBuild = process.env["CAPACITOR_BUILD"] === "true";
 
+/** Startseite der iPhone-App: lädt nur Dateien aus dem App-Paket, funktioniert also offline. */
 function capacitorIndexHtml(): Plugin {
   return {
     name: "capacitor-index-html",
     apply: "build",
-    closeBundle() {
-      if (!isCapacitorBuild) return;
-
-      // 1. Statische index.html für Capacitor erzeugen.
-      // Der TanStack-Start-Prerender läuft in der Cloudflare-Sandbox nicht
-      // durch, aber der Client-Build ist zu diesem Zeitpunkt bereits fertig
-      // und alle Assets liegen unter dist/client/assets.
-      const clientAssetsDir = path.resolve("dist/client/assets");
-      if (!fs.existsSync(clientAssetsDir)) return;
-      const files = fs.readdirSync(clientAssetsDir);
-      const entryJs = files.find((f) => f.startsWith("index-") && f.endsWith(".js"));
-      const stylesCss = files.find((f) => f.startsWith("styles-") && f.endsWith(".css"));
-      if (!entryJs) return;
-      const html = `<!DOCTYPE html>
+    generateBundle(_options, bundle) {
+      if (!isCapacitorBuild || this.environment.name !== "client") return;
+      const files = Object.values(bundle);
+      const entry = files.find((f) => f.type === "chunk" && f.isEntry);
+      if (!entry) this.error("Kein Einstiegs-Chunk für die iPhone-App gefunden");
+      const styles = files.filter((f) => f.fileName.endsWith(".css"));
+      this.emitFile({
+        type: "asset",
+        fileName: "index.html",
+        source: `<!DOCTYPE html>
 <html lang="de" class="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Client-seitige Analyse von Dragy-GPS-Rohdaten.">
   <title>Dragy Leistungs- & Drehmomentanalyse</title>
-  ${stylesCss ? `<link rel="stylesheet" href="./client/assets/${stylesCss}">` : ""}
+${styles.map((f) => `  <link rel="stylesheet" href="/${f.fileName}">`).join("\n")}
 </head>
 <body class="bg-background text-foreground antialiased">
-  <script type="module" src="./client/assets/${entryJs}"></script>
+  <script type="module" src="/${entry.fileName}"></script>
 </body>
-</html>`;
-      fs.writeFileSync(path.resolve("dist/index.html"), html);
+</html>
+`,
+      });
+    },
+  };
+}
 
-      // 2. Prerender-Preview-Server erwartet dist/server/server.js, das Nitro-
-      // Cloudflare-Preset erzeugt aber index.mjs. Wir spiegeln den Einstieg,
-      // damit der Prerender in der Sandbox nicht am fehlenden Modul scheitert.
-      const serverDir = path.resolve("dist/server");
-      const indexMjs = path.join(serverDir, "index.mjs");
-      const serverJs = path.join(serverDir, "server.js");
-      if (fs.existsSync(indexMjs) && !fs.existsSync(serverJs)) {
-        fs.writeFileSync(serverJs, `export * from "./index.mjs";\nexport { default } from "./index.mjs";\n`);
-      }
+/** Liste aller Programmteile. public/sw.js lädt sie vorab, damit die Web-App offline startet. */
+function offlineAssetList(): Plugin {
+  return {
+    name: "offline-asset-list",
+    apply: "build",
+    generateBundle: {
+      order: "post",
+      handler(_options, bundle) {
+        if (isCapacitorBuild || this.environment.name !== "client") return;
+        const files = Object.keys(bundle)
+          .filter((f) => f.startsWith("assets/") && !f.endsWith(".map"))
+          .map((f) => `/${f}`)
+          .sort();
+        // Dateinamen enthalten Prüfsummen, die Liste ist damit zugleich die Versionsangabe.
+        const version = createHash("sha256").update(files.join("\n")).digest("hex").slice(0, 16);
+        this.emitFile({
+          type: "asset",
+          fileName: "offline-assets.json",
+          source: JSON.stringify({ version, files }),
+        });
+      },
     },
   };
 }
 
 export default defineConfig({
-  plugins: [capacitorIndexHtml()],
+  plugins: [capacitorIndexHtml(), offlineAssetList()],
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
-    // Für native iOS-Builds (Capacitor) wird eine statische SPA erzeugt,
-    // die aus dem lokalen App-Bundle geladen werden kann.
-    ...(isCapacitorBuild
-      ? {
-          spa: { enabled: true },
-          prerender: { enabled: false },
-        }
-      : {}),
+    // Die iPhone-App hat keinen Server, der HTML vorrendert: eigener Client-Einstieg.
+    ...(isCapacitorBuild ? { client: { entry: "client.capacitor" } } : {}),
   },
   // Für den lokalen Mac-Build (außerhalb der Lovable-Sandbox) erzwingen wir
   // dieselben Ausgabepfade wie in der Sandbox, damit Capacitor webDir: "dist"
